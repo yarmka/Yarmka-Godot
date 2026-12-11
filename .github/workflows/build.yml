@@ -21,8 +21,12 @@ jobs:
         run: git clone --depth 1 --branch "$GODOT_REF" https://github.com/godotengine/godot.git godot
       - name: Apply Yarmka patches
         run: python3 patches/apply.py godot
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
+      - name: Android SDK + NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;29.0.14206865 cmake;3.10.2.4988404"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install scons
@@ -53,8 +57,12 @@ jobs:
         run: git clone --depth 1 --branch "$GODOT_REF" https://github.com/godotengine/godot.git godot
       - name: Apply Yarmka patches
         run: python3 patches/apply.py godot
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
+      - name: Android SDK + NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;29.0.14206865 cmake;3.10.2.4988404"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install scons
