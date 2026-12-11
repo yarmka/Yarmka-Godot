@@ -1,0 +1,82 @@
+name: Build Yarmka Godot (Android)
+
+on:
+  workflow_dispatch:
+    inputs:
+      godot_ref:
+        description: "Godot tag to build"
+        default: "4.8-stable"
+
+env:
+  GODOT_REF: ${{ inputs.godot_ref || '4.8-stable' }}
+
+jobs:
+  editor:
+    name: Android editor APK (arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch Godot source
+        run: git clone --depth 1 --branch "$GODOT_REF" https://github.com/godotengine/godot.git godot
+      - name: Apply Yarmka patches
+        run: python3 patches/apply.py godot
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install scons
+      - name: Optional SDKs (AccessKit, Swappy)
+        working-directory: godot
+        id: sdk
+        run: |
+          if python misc/scripts/install_accesskit.py; then echo "ak=yes" >> $GITHUB_OUTPUT; else echo "ak=no" >> $GITHUB_OUTPUT; fi
+          if python misc/scripts/install_swappy_android.py; then echo "sw=yes" >> $GITHUB_OUTPUT; else echo "sw=no" >> $GITHUB_OUTPUT; fi
+      - name: Build editor
+        working-directory: godot
+        run: scons platform=android target=editor arch=arm64 production=yes accesskit=${{ steps.sdk.outputs.ak }} swappy=${{ steps.sdk.outputs.sw }} -j$(nproc)
+      - name: Package APK
+        working-directory: godot/platform/android/java
+        run: ./gradlew generateGodotEditor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yarmka-android-editor
+          path: godot/bin/android_editor_builds/*.apk
+
+  templates:
+    name: Android export templates (arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch Godot source
+        run: git clone --depth 1 --branch "$GODOT_REF" https://github.com/godotengine/godot.git godot
+      - name: Apply Yarmka patches
+        run: python3 patches/apply.py godot
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install scons
+      - name: Optional SDKs (AccessKit, Swappy)
+        working-directory: godot
+        id: sdk
+        run: |
+          if python misc/scripts/install_accesskit.py; then echo "ak=yes" >> $GITHUB_OUTPUT; else echo "ak=no" >> $GITHUB_OUTPUT; fi
+          if python misc/scripts/install_swappy_android.py; then echo "sw=yes" >> $GITHUB_OUTPUT; else echo "sw=no" >> $GITHUB_OUTPUT; fi
+      - name: Build release template
+        working-directory: godot
+        run: scons platform=android target=template_release arch=arm64 production=yes accesskit=${{ steps.sdk.outputs.ak }} swappy=${{ steps.sdk.outputs.sw }} -j$(nproc)
+      - name: Build debug template
+        working-directory: godot
+        run: scons platform=android target=template_debug arch=arm64 production=yes accesskit=${{ steps.sdk.outputs.ak }} swappy=${{ steps.sdk.outputs.sw }} -j$(nproc)
+      - name: Package templates
+        working-directory: godot/platform/android/java
+        run: ./gradlew generateGodotTemplates
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yarmka-android-templates
+          path: |
+            godot/bin/android_release.apk
+            godot/bin/android_debug.apk
+            godot/bin/godot-lib.*.aar
