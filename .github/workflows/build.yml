@@ -29,7 +29,7 @@ jobs:
           packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;29.0.14206865 cmake;3.10.2.4988404"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install scons
+      - run: pip install scons zstandard
       - name: Optional SDKs (AccessKit, Swappy)
         working-directory: godot
         id: sdk
@@ -70,7 +70,7 @@ jobs:
           packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;29.0.14206865 cmake;3.10.2.4988404"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install scons
+      - run: pip install scons zstandard
       - name: Optional SDKs (AccessKit, Swappy)
         working-directory: godot
         id: sdk
