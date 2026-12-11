@@ -35,10 +35,15 @@ jobs:
         id: sdk
         run: |
           if python misc/scripts/install_accesskit.py; then echo "ak=yes" >> $GITHUB_OUTPUT; else echo "ak=no" >> $GITHUB_OUTPUT; fi
-          if python misc/scripts/install_swappy_android.py; then echo "sw=yes" >> $GITHUB_OUTPUT; else echo "sw=no" >> $GITHUB_OUTPUT; fi
+          python misc/scripts/install_swappy_android.py || true
+          n=$(ls thirdparty/swappy-frame-pacing/*/libswappy_static.a 2>/dev/null | wc -l)
+          if [ "$n" -ge 4 ]; then echo "sw=yes" >> $GITHUB_OUTPUT; else echo "sw=no" >> $GITHUB_OUTPUT; fi
+          echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/cmdline-tools" "$ANDROID_HOME/ndk" || true
       - name: Build editor
         working-directory: godot
-        run: scons platform=android target=editor arch=arm64 production=yes accesskit=${{ steps.sdk.outputs.ak }} swappy=${{ steps.sdk.outputs.sw }} -j$(nproc)
+        run: |
+          set -o pipefail
+          scons platform=android target=editor arch=arm64 production=yes accesskit=${{ steps.sdk.outputs.ak }} swappy=${{ steps.sdk.outputs.sw }} -j$(nproc) 2>&1 | tee /tmp/build.log || { echo "::error::$(tail -n 25 /tmp/build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
       - name: Package APK
         working-directory: godot/platform/android/java
         run: ./gradlew generateGodotEditor
@@ -71,13 +76,20 @@ jobs:
         id: sdk
         run: |
           if python misc/scripts/install_accesskit.py; then echo "ak=yes" >> $GITHUB_OUTPUT; else echo "ak=no" >> $GITHUB_OUTPUT; fi
-          if python misc/scripts/install_swappy_android.py; then echo "sw=yes" >> $GITHUB_OUTPUT; else echo "sw=no" >> $GITHUB_OUTPUT; fi
+          python misc/scripts/install_swappy_android.py || true
+          n=$(ls thirdparty/swappy-frame-pacing/*/libswappy_static.a 2>/dev/null | wc -l)
+          if [ "$n" -ge 4 ]; then echo "sw=yes" >> $GITHUB_OUTPUT; else echo "sw=no" >> $GITHUB_OUTPUT; fi
+          echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/cmdline-tools" "$ANDROID_HOME/ndk" || true
       - name: Build release template
         working-directory: godot
-        run: scons platform=android target=template_release arch=arm64 production=yes accesskit=${{ steps.sdk.outputs.ak }} swappy=${{ steps.sdk.outputs.sw }} -j$(nproc)
+        run: |
+          set -o pipefail
+          scons platform=android target=template_release arch=arm64 production=yes accesskit=${{ steps.sdk.outputs.ak }} swappy=${{ steps.sdk.outputs.sw }} -j$(nproc) 2>&1 | tee /tmp/build.log || { echo "::error::$(tail -n 25 /tmp/build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
       - name: Build debug template
         working-directory: godot
-        run: scons platform=android target=template_debug arch=arm64 production=yes accesskit=${{ steps.sdk.outputs.ak }} swappy=${{ steps.sdk.outputs.sw }} -j$(nproc)
+        run: |
+          set -o pipefail
+          scons platform=android target=template_debug arch=arm64 production=yes accesskit=${{ steps.sdk.outputs.ak }} swappy=${{ steps.sdk.outputs.sw }} -j$(nproc) 2>&1 | tee /tmp/build.log || { echo "::error::$(tail -n 25 /tmp/build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
       - name: Package templates
         working-directory: godot/platform/android/java
         run: ./gradlew generateGodotTemplates
